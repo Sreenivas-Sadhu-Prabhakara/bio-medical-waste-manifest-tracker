@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Bio-Medical Waste Manifest Tracker · Open MSME</title>
+<meta name="description" content="A free, offline, single-binary bio-medical waste register for Indian clinics, laboratories and dispensing pharmacies: append-only daily entries by colour-coded category, a CBWTF handover record with the Schedule IV Part B transport label, and a Form IV annual return derived by replaying the daily entries. Weights in integer grams.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Bio-Medical Waste Register <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Health care · India</p>
+    <h1>Bio-medical waste register, handover record and Form IV annual return</h1>
+    <p class="lede">A notebook has two problems a regulator cares about: nobody can tell whether a figure was changed after the fact, and the annual return gets added up separately from the daily entries, so the two disagree. This fixes both by construction — the register cannot be edited, and the return is replayed from the register rather than accumulated beside it.</p>
+    <div class="who">
+      <span class="pill">Clinics, diagnostic laboratories, dispensing pharmacies</span>
+      <span class="pill reg">Bio-Medical Waste Management Rules, 2016 · Schedule I · rules 13 &amp; 14</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+
+    <p><strong>The register is append-only.</strong> An entry is never edited and never deleted. There is no <code>PUT</code> and no <code>DELETE</code> on an entry anywhere in the API, and no edit or delete function anywhere in the domain package — the shape of the program is the guarantee, not a rule somebody has to remember.</p>
+
+    <p>A mistake is corrected by a <em>new entry that supersedes the original</em>, with a reason. The original stays in the file, in the interface and in every export, struck through and marked with the id of the entry that replaced it. Withdrawing a line entirely — booked twice, entered against the wrong clinic — is a <em>void</em>, which is also a new entry and also keeps the original. Back-dating is not possible: the register stamps the moment a line was written itself, and refuses an entry that arrives with one already set.</p>
+
+    <p>The day the waste was generated and the day the line was written are separate fields, both kept. Writing up Monday's bins on Tuesday morning is ordinary clinic practice; the register records it as exactly that, and shows which lines were written up late.</p>
+
+    <p><strong>The annual return is derived, never accumulated.</strong> There is no running total stored anywhere in the data file. Every figure — per category, per month, per facility, the opening and closing stock — is recomputed by replaying the daily entries each time it is asked for.</p>
+
+    <p>That is what makes a correction entered in November change the <em>March</em> figure rather than the November one, and what makes it impossible for the return to say something the daily entries do not. It is covered by table-driven tests that include a mid-year correction, a correction of a correction, a handover withdrawn as void and a category that produced nothing all year. The arithmetic is checked on the face of the return itself: opening stock, plus generated, less handed over, equals closing stock.</p>
+
+    <p><strong>Weights are integer grams.</strong> Every weight is a whole number of grams, from the moment it is parsed to the moment it is printed — never a <code>float64</code>, not even briefly. The parser splits the typed string on the decimal point and works in integers, because a weight here is a quantity a pollution control board reconciles against the common facility's weighbridge, and in binary floating point 0.1 kg + 0.2 kg is not 0.3 kg. Three hundred and sixty-five days of 0.1 kg has to be 36.500 kg, and it is. The unit travels with the number: in the data model (<code>weightGrams</code>), in the API, in the CSV — two columns, kilograms and whole grams — and in the interface.</p>
+
+    <p><strong>The handover is a record both sides can hold to.</strong> Everything recorded against the same day, facility and vehicle becomes one handover record. The date, the category, the weight and the whole receiver block — facility, authorisation number, vehicle registration, who signed, their own document reference — round-trip exactly as typed, to the gram and to the character, because the occupier's copy and the facility's copy have to agree.</p>
+
+    <h2>A worked example</h2>
+
+    <p>A clinic weighs its bins through the year, hands them to a common facility every few days, and in November notices that a bag weighed in September went onto the scale with the trolley still on it.</p>
+
+<pre>Entry  2025-09-11  Yellow   4.000 kg   generated
+Entry  2025-11-04  (correction of entry 8)
+                   Yellow   3.250 kg   "weighed with the trolley on the scale;
+                                         re-weighed from the ward log"
+
+Register, newest first
+  #9  2025-09-11  Generated  Yellow  3.250 kg   correction of entry 8
+  #8  2025-09-11  Generated  Yellow  4.000 kg   superseded by entry 9   (struck through)
+
+Annual return, calendar year 2025
+  September   3.250 kg          &lt;- the correction lands in the month it corrects
+  November    0.000 kg          &lt;- not in the month it was written
+  Entries replayed 10 · of which corrections 1 · earlier entries superseded 1</pre>
+
+    <p>A running total would have put 3.250 kg into November, or left September at 4.000 kg, or both. A replay cannot: there is only one set of numbers and the return is a view of it.</p>
+
+    <p>Hand the bags over and the tool prints the handover record and, beside it, the transport label:</p>
+
+<pre>Handover  2025-04-04   Shree Common Bio-Medical Waste Treatment Facility
+                       authorisation CBWTF/2019/0147 · KA-01-AB-1234 · R. Shetty
+  Yellow    2.350 kg   entries #1 #4
+  Red       0.900 kg   entries #2
+  Total     3.250 kg
+
+LABEL FOR TRANSPORTING BIO-MEDICAL WASTE BAGS OR CONTAINERS
+Schedule IV Part B [See rule 8(3) and (5)]
+  Day · Month · Year            4 · 4 · 2025
+  Date of generation            2025-04-02 to 2025-04-03
+  Waste category                Yellow, Red
+  Sender                        Sunrise Clinic, 14 4th Main, Jayanagar …
+  Receiver                      Shree Common Bio-Medical Waste Treatment Facility
+  In case of emergency          Dr A. Rao, 080 2222 3333
+  Note: Label shall be non-washable and prominently visible.</pre>
+
+    <p>The date of generation on the label is derived, not typed: the oldest day whose waste in those categories had not already gone on an earlier collection. Where a consignment holds more than one day's bags, the label carries the span rather than pretending to a single date.</p>
+
+    <h2>Who it's for</h2>
+    <p>Small health care facilities in <strong>India</strong>: clinics, diagnostic laboratories, dispensing pharmacies, dental surgeries, small veterinary practices, polyclinics and nursing homes — the ones without a compliance officer, where whoever ties the bags is also whoever files the return.</p>
+
+    <h2>The rules it implements</h2>
+
+    <h3>The four colour-coded categories</h3>
+    <p><strong>Schedule I</strong> of the Bio-Medical Waste Management Rules, 2016 — cited on its own face as <code>SCHEDULE I [See rules 3 (e), 4(b), 7(1), 7(2), 7(5), 7 (6) and 8(2)]</code>, Part-1, "Biomedical wastes categories and their segregation, collection, treatment, processing and disposal options" — segregates bio-medical waste into four colour-coded containers at the point it is generated: <strong>Yellow</strong>, <strong>Red</strong>, <strong>White (Translucent)</strong> and <strong>Blue</strong>. The colours are the Rules' own, they are not editable in this tool, and the descriptions it shows against each are shortened for someone standing at a bin — the schedule itself is where a disputed item is settled.</p>
+    <p>Two of the container entries shown are the amended wording. The <strong>Bio-Medical Waste Management (Amendment) Rules, 2018</strong> (G.S.R. 234(E), 16 March 2018) substituted the blue entries to read "puncture proof and leak proof boxes or containers with blue colored marking" where the 2016 original said cardboard boxes, added "routine mask and gown" to the yellow soiled-linen entry, and replaced the 10 per cent hypochlorite figure with 1 to 2 per cent.</p>
+
+    <h3>The annual return</h3>
+    <p><strong>Rule 13(1)</strong>: "Every occupier or operator of common bio-medical waste treatment facility shall submit an annual report to the prescribed authority in Form-IV, on or before the 30th June of every year." Form IV is headed <em>"for the period from January to December of the preceding year"</em>, so the reporting period is a calendar year, and the return for 2025 is due on 30 June 2026. The <strong>prescribed authority</strong> is, by <strong>rule 3(o)</strong>, the State Pollution Control Board in respect of a State and the Pollution Control Committee in respect of a Union territory.</p>
+
+    <h3>Records</h3>
+    <p><strong>Rule 14(1)</strong>: records related to the generation, collection, reception, storage, transportation, treatment, disposal or any other form of handling of bio-medical waste are kept <em>"for a period of five years"</em>. This tool never deletes an entry whatever the setting says.</p>
+    <p><strong>Rule 4(n)</strong> requires the register and prescribes no format for it — so the daily layout here is this tool's own, and is labelled as such. As substituted by G.S.R. 129(E) of 19 February 2019, the day-to-day register and the monthly display on the facility's website are stated for bedded health care units; a non-bedded clinic keeps the record as good practice and needs the figures for the return either way.</p>
+
+    <h3>The transport label</h3>
+    <p><strong>Schedule IV Part B</strong>, cited as <code>SCHEDULE IV [See rule 8(3) and (5)]</code>, is the "LABEL FOR TRANSPORTING BIO-MEDICAL WASTE BAGS OR CONTAINERS", and it is the only prescribed artefact that travels with a consignment. Its fields are reproduced and filled in. It is a label, not a manifest.</p>
+
+    <h2>Form IV: sourced, and still only a worksheet</h2>
+
+    <div class="note">
+      <p><strong>What the tool prints is a worksheet, not a filing and not a facsimile.</strong> Its twelve items, their sub-items and the form's own numbering are the prescribed field list, in the prescribed order. The page layout, spacing and page furniture are the tool's own. <strong>Check it against the form your own State Pollution Control Board or Pollution Control Committee currently issues — a State board may ask for more on its own copy — and transcribe the figures onto that form before you file.</strong></p>
+      <p>The interface, the README and the CSV export all carry that notice in those words.</p>
+    </div>
+
+    <p>Form IV has <strong>not</strong> been amended. The four amending notifications since the principal rules — G.S.R. 234(E) of 2018, G.S.R. 129(E) and G.S.R. 360(E) of 2019, and G.S.R. 293(E) of 2026 — left it untouched. The 2018 amendment inserted a separate <strong>Form IVA</strong>, which a State board files with the Central Pollution Control Board; an occupier never fills it in. The 2026 amendment changed only the composition of the committees under rules 11 and 12.</p>
+
+    <p>Two details of the printed form could not be settled from a clean gazette scan, and the tool flags both where they appear: the exact column captions inside the item 5(ii) equipment table, and the lead-in wording of item 5(ii) itself.</p>
+
+    <p>The whole layout lives in <strong>one file</strong>, <code>internal/bmw/formiv.go</code>. Nothing else in the repository knows it, so if the form changes, that file is the change.</p>
+
+    <h3>Why item 4 has five lines when Schedule I has four colours</h3>
+    <p>Because the form asks for five. Item 4 — "Quantity of waste generated or disposed in Kg per annum (on monthly average basis)" — lists Yellow, Red, White, Blue <strong>and General Solid waste</strong>. General solid waste is not bio-medical waste and is not a colour-coded category; the register carries it so the return can be completed, and says what it is everywhere it appears.</p>
+
+    <h2>What this tool has no figure for</h2>
+
+    <details class="assumptions">
+      <summary>Every place we stopped short, and why</summary>
+      <p><strong>No penalty amount, anywhere.</strong> Rule 18(2) makes the occupier liable "for action under section 5 and section 15 of the Act" — the Environment (Protection) Act, 1986 — rather than stating an amount. Section 15 as substituted by the Jan Vishwas (Amendment of Provisions) Act, 2023, in force for the Environment (Protection) Act from 1 April 2024, sets a <em>range</em> that an adjudicating officer decides within, and section 3 of that Act escalates the floor every three years. Any number printed in a tool would be wrong for most cases, so there is none.</p>
+      <p><strong>No manifest form,</strong> because the Rules prescribe none. They require bar-coding and a global positioning system — rules 4(i), 5(c) and 8(4) — without prescribing a document. So the tool prints the Schedule IV Part B label, whose fields are the Rules' own, and its own itemised handover note beside it, labelled as the tool's own.</p>
+      <p><strong>No register layout from the Rules,</strong> because rule 4(n) prescribes none. The daily layout here is the tool's own.</p>
+      <p><strong>No form numbers the Rules do not have.</strong> The prescribed forms are I, II, III, IV, IVA and V. The tool mentions only those, and only Form IV is one an occupier fills in from this register.</p>
+      <p><strong>No equipment, trainings, accidents or committee minutes.</strong> Items 5(ii) and 6 to 11 of Form IV ask for those; this register does not hold them. The worksheet lists every one of those items, in the form's order, so nothing is forgotten, and says plainly that the answer has to come from elsewhere. An accident is separately reportable in Form I, cited on its face as <code>[(See rule 4(o), 5(i) and 15 (2)]</code>.</p>
+      <p><strong>No verification of anything.</strong> The tool is connected to no pollution control board and cannot confirm that a facility's authorisation number is real or current. It records what the collector's papers said, and says so.</p>
+      <p><strong>The three reporting settings are editable</strong> — period, filing deadline, retention — even though all three ship with the sourced value and the rule cited beside them. A State board may ask for its own figures on its own copy of the form, and the Rules have been amended four times since 2016; an occupier who finds the position has moved can move the tool with it without waiting for a release.</p>
+    </details>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre># build it once, then run the binary anywhere
+go build -o bio-medical-waste-manifest-tracker .
+./bio-medical-waste-manifest-tracker
+
+# or run it straight from the source directory
+go run .
+
+# choose a different port or data file
+./bio-medical-waste-manifest-tracker -addr 127.0.0.1:8137 -data ~/clinic-waste.json
+
+# the checks
+gofmt -l . ; go vet ./... ; go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address, so it is not reachable from your network unless you deliberately change <code>-addr</code>. Start under <strong>Occupier &amp; settings</strong> — those fields are the top of Form IV, so filling them in once fills in the top of every return.</p>
+
+    <h2>What it stores</h2>
+    <p>One JSON file, at the path given by <code>-data</code>, printed when the tool starts and shown in the interface. It holds the occupier's particulars, the settings and the ledger of entries — and nothing else. No totals, no cached reports, nothing that could disagree with the entries.</p>
+    <p>It is written with owner-only permissions and written atomically: a temporary file in the same directory, flushed to disk, then renamed into place, so an interrupted write cannot corrupt what you already had. Back it up by copying that one file. A data file the tool cannot parse <strong>stops it starting</strong> rather than being quietly replaced by a fresh empty register, and a save that fails rolls the entry back out of memory — an entry that is in memory and not in the file is an entry you would believe you had recorded.</p>
+    <p>Nothing else leaves your machine. The interface is embedded in the binary, the tool binds to loopback, and it makes <strong>no outbound network call of any kind</strong> — no account, no telemetry, no analytics, no update check, no third-party script or font, and no connection to any pollution control board.</p>
+
+    <h2>Features</h2>
+    <div class="featgrid">
+      <div class="feat">
+        <h3>Append-only by construction</h3>
+        <p>No edit and no delete exists, in the API or in the domain. A correction is a new entry that supersedes the original, with a reason; both stay in the file and in every export, and the superseded one is struck through, not hidden.</p>
+      </div>
+      <div class="feat">
+        <h3>No back-dating</h3>
+        <p>The register stamps the moment a line was written and refuses an entry that arrives with one set. The day recorded and the day written are separate fields, and lines written up late are shown as such.</p>
+      </div>
+      <div class="feat">
+        <h3>The return is a replay</h3>
+        <p>No running total is stored anywhere. Every figure is recomputed from the daily entries, so a correction lands in the month it corrects and the return cannot say something the register does not.</p>
+      </div>
+      <div class="feat">
+        <h3>Integer grams, never floats</h3>
+        <p>Parsed, stored, summed and printed as whole grams. The unit is in the field name, the API, the CSV and the screen. A year of daily entries adds up to the gram.</p>
+      </div>
+      <div class="feat">
+        <h3>The handover round-trips</h3>
+        <p>Date, category, weight and the whole receiver block come back exactly as typed. One day, one facility, one vehicle is one handover record, with the register entries behind each line named.</p>
+      </div>
+      <div class="feat">
+        <h3>The Schedule IV Part B label</h3>
+        <p>The only prescribed artefact that travels with a consignment, filled in from the register — including a date of generation derived from which bags had not already gone on an earlier collection.</p>
+      </div>
+      <div class="feat">
+        <h3>Every Form IV item, in order</h3>
+        <p>All twelve, with the form's own numbering. What the register knows is filled in; what it does not hold says so instead of looking answered. Nothing gets missed at the counter.</p>
+      </div>
+      <div class="feat">
+        <h3>Stock reconciliation</h3>
+        <p>Generated less handed over, by category, on any day — the figure an inspector checks against what is actually in the store. A negative balance is reported, not clamped away.</p>
+      </div>
+      <div class="feat">
+        <h3>Spreadsheet out</h3>
+        <p>The whole register, the derived return with its month-by-month working, and each handover record. Weights in two columns, kilograms and grams, because a spreadsheet will reformat a decimal and will not reformat an integer.</p>
+      </div>
+    </div>
+
+    <h2>Scope and accuracy</h2>
+    <div class="note">
+      <p><strong>This is a record-keeping aid. It is not legal advice, it is not a filing service, it submits nothing on your behalf, and it is connected to no government system.</strong> It knows only what you typed in: a bag that was never weighed cannot appear, and a weight typed wrongly stays wrong until it is superseded.</p>
+      <p>It verifies nothing. It cannot confirm that a common facility's authorisation number is real or current — it records what the collector's papers said. It does not treat waste and does not check that anyone did; the treatment routes it shows against each category are Schedule I's, for reference.</p>
+      <p>Confirm every requirement, period, deadline and form with your own <strong>State Pollution Control Board</strong> or <strong>Pollution Control Committee</strong> before you act on anything here, and transcribe the figures onto the form they currently issue before you file.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

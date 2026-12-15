@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Bio-Medical Waste Manifest Tracker · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Bio-Medical Waste Register <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Health care · India</p>
+    <h1>Bio-medical waste register, handover record and annual return</h1>
+    <p class="lede">The daily record a clinic, laboratory or dispensing pharmacy keeps under the Bio-Medical Waste Management Rules, 2016: what went into the yellow, red, white and blue containers, what was handed to the common facility and to whom — and the Form IV annual return worked out from those entries and nothing else.</p>
+    <div class="who">
+      <span class="pill">Clinics, diagnostic laboratories, dispensing pharmacies</span>
+      <span class="pill reg">Bio-Medical Waste Management Rules, 2016 · Schedule I · rules 13 &amp; 14</span>
+      <span class="pill">Append-only · runs on your machine</span>
+    </div>
+  </section>
+
+  <div class="appendline">
+    <p><strong>This register is append-only.</strong> An entry is never edited and never deleted. A mistake is corrected by a new entry that supersedes the original, with a reason, and both stay in the file and in every export. Weights are kept as whole grams, so a year of entries adds up to the gram.</p>
+  </div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="today" aria-pressed="true">Record waste</button>
+    <button type="button" data-tab="handover" aria-pressed="false">Hand over to the facility</button>
+    <button type="button" data-tab="register" aria-pressed="false">The register</button>
+    <button type="button" data-tab="manifests" aria-pressed="false">Handover records</button>
+    <button type="button" data-tab="return" aria-pressed="false">Annual return (Form IV)</button>
+    <button type="button" data-tab="rules" aria-pressed="false">The categories</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Occupier &amp; settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── record waste ───────── -->
+  <section class="card panel" id="panel-today">
+    <h2>What was generated</h2>
+    <p class="hint">One line per colour-coded container, per day. A day that produced nothing in a category needs no entry — the return shows it as a nought either way. Weigh in kilograms to three decimal places; a gram is the finest figure this register keeps.</p>
+
+    <form id="gen-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="g-date">Day the waste was generated</label>
+          <div class="inp"><input type="date" id="g-date" required></div>
+        </div>
+        <div class="field">
+          <label for="g-category">Colour-coded category</label>
+          <select id="g-category" required></select>
+        </div>
+      </div>
+      <p class="catnote" id="g-catnote"></p>
+      <div class="row2">
+        <div class="field">
+          <label for="g-weight">Weight <span class="hint">kilograms, to three decimal places</span></label>
+          <div class="inp has-suf"><input type="text" id="g-weight" inputmode="decimal" placeholder="1.250" required><span class="suf">kg</span></div>
+        </div>
+        <div class="field">
+          <label for="g-by">Recorded by <span class="hint">optional</span></label>
+          <div class="inp"><input type="text" id="g-by" placeholder="S. Kumar"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="g-note">Note <span class="hint">optional — a bin, a room, anything the record should say</span></label>
+        <div class="inp"><input type="text" id="g-note" placeholder="dressing room bin"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Append this entry</button>
+      </div>
+    </form>
+
+    <h3 class="sub">On the premises right now</h3>
+    <p class="hint">Everything generated, less everything handed over, by category. This is the figure an inspector reconciles against what is actually in the store.</p>
+    <div class="counts" id="stock-counts"></div>
+
+    <h3 class="sub">A day at a time</h3>
+    <div class="row2">
+      <div class="field">
+        <label for="day-pick">Show a day</label>
+        <div class="inp"><input type="date" id="day-pick"></div>
+      </div>
+    </div>
+    <div class="tablewrap"><table class="breakdown" id="day-table">
+      <thead><tr><th>Category</th><th class="num">Generated</th><th class="num">Handed over</th><th class="num">On premises at end of day</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <!-- ───────── handover ───────── -->
+  <section class="card panel" id="panel-handover" hidden>
+    <h2>Handed over to the common facility</h2>
+    <p class="hint">One line per category given to the collector. Everything recorded against the same day, facility and vehicle becomes one handover record. These fields are what the occupier's copy and the facility's copy have to agree on, so they are kept exactly as typed.</p>
+
+    <form id="hand-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="h-date">Day it was handed over</label>
+          <div class="inp"><input type="date" id="h-date" required></div>
+        </div>
+        <div class="field">
+          <label for="h-category">Colour-coded category</label>
+          <select id="h-category" required></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="h-weight">Weight <span class="hint">as weighed at the handover</span></label>
+          <div class="inp has-suf"><input type="text" id="h-weight" inputmode="decimal" placeholder="2.450" required><span class="suf">kg</span></div>
+        </div>
+        <div class="field">
+          <label for="h-known">Use a facility already on the register</label>
+          <select id="h-known"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="h-facility">Facility or collector <span class="hint">the common bio-medical waste treatment facility, as its papers name it</span></label>
+        <div class="inp"><input type="text" id="h-facility" required placeholder="Shree Common Bio-Medical Waste Treatment Facility"></div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="h-auth">Their authorisation number <span class="hint">as printed on their papers</span></label>
+          <div class="inp"><input type="text" id="h-auth" placeholder="CBWTF/2019/0147"></div>
+        </div>
+        <div class="field">
+          <label for="h-vehicle">Vehicle registration</label>
+          <div class="inp"><input type="text" id="h-vehicle" placeholder="KA-01-AB-1234"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="h-collector">Who signed for it</label>
+          <div class="inp"><input type="text" id="h-collector" placeholder="R. Shetty"></div>
+        </div>
+        <div class="field">
+          <label for="h-ref">Their document reference <span class="hint">if they gave one</span></label>
+          <div class="inp"><input type="text" id="h-ref" placeholder="SH-2027-00831"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="h-note">Note <span class="hint">optional</span></label>
+        <div class="inp"><input type="text" id="h-note"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Append this handover</button>
+      </div>
+      <p class="note">Nothing here is verified. This tool has no connection to any pollution control board and cannot confirm that an authorisation number is real or current — it records what the collector's papers said.</p>
+    </form>
+  </section>
+
+  <!-- ───────── register ───────── -->
+  <section class="card panel" id="panel-register" hidden>
+    <h2>The register</h2>
+    <p class="hint">Every line ever written, newest first. A superseded line stays here, struck through, with the entry that replaced it named — removing it would be the silent edit this register exists to make impossible.</p>
+    <div class="row3">
+      <div class="field">
+        <label for="r-from">From</label>
+        <div class="inp"><input type="date" id="r-from"></div>
+      </div>
+      <div class="field">
+        <label for="r-to">To</label>
+        <div class="inp"><input type="date" id="r-to"></div>
+      </div>
+      <div class="field">
+        <label for="r-category">Category</label>
+        <select id="r-category"><option value="">Every category</option></select>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn ghost" type="button" id="r-reload">Show these</button>
+      <a class="btn ghost" id="r-export" href="api/register.csv" download="waste-ledger.csv">Download the whole register</a>
+      <button class="btn ghost" type="button" id="r-print">Print it</button>
+    </div>
+    <div class="tablewrap">
+      <table class="breakdown board" id="register-table">
+        <thead><tr>
+          <th>#</th><th>Day</th><th>Kind</th><th>Category</th><th class="num">Weight</th>
+          <th>Facility</th><th>Status</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="register-empty" hidden>Nothing in the register yet.</p>
+
+    <div id="correct-box" hidden>
+      <h3 class="sub">Correct entry <span id="correct-id"></span></h3>
+      <p class="hint">A correction is a new entry that supersedes this one. The original stays in the register, marked. Say why — that is the thing an inspector asks.</p>
+      <form id="correct-form" autocomplete="off">
+        <div class="row2">
+          <div class="field">
+            <label for="c-weight">Corrected weight</label>
+            <div class="inp has-suf"><input type="text" id="c-weight" inputmode="decimal"><span class="suf">kg</span></div>
+          </div>
+          <div class="field">
+            <label for="c-mode">What kind of correction</label>
+            <select id="c-mode">
+              <option value="replace">Replace the figure</option>
+              <option value="void">Withdraw it entirely (booked twice, wrong clinic)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="c-reason">Why the figure changed <span class="hint">required</span></label>
+          <div class="inp"><input type="text" id="c-reason" required placeholder="re-weighed on the calibrated scale"></div>
+        </div>
+        <div class="btnrow">
+          <button class="btn primary" type="submit">Append the correction</button>
+          <button class="btn ghost" type="button" id="c-cancel">Leave it alone</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ───────── manifests ───────── -->
+  <section class="card panel" id="panel-manifests" hidden>
+    <h2>Handover records</h2>
+    <p class="note" id="manifest-notice"></p>
+    <div class="btnrow">
+      <button class="btn ghost" type="button" id="m-reload">Refresh</button>
+      <button class="btn ghost" type="button" id="m-print">Print these</button>
+    </div>
+    <div id="manifest-body"></div>
+    <p class="empty" id="manifest-empty" hidden>No handover recorded yet.</p>
+  </section>
+
+  <!-- ───────── annual return ───────── -->
+  <section class="card panel" id="panel-return" hidden>
+    <h2>Annual return — Form IV</h2>
+    <p class="disclose" id="return-notice"></p>
+    <div class="row2">
+      <div class="field">
+        <label for="ret-year">Reporting period</label>
+        <select id="ret-year"></select>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <div class="btnrow">
+          <button class="btn primary" type="button" id="ret-run">Work out the return</button>
+          <a class="btn ghost" id="ret-export" href="api/return.csv">Download it</a>
+          <button class="btn ghost" type="button" id="ret-print">Print it</button>
+        </div>
+      </div>
+    </div>
+    <div id="return-body"></div>
+  </section>
+
+  <!-- ───────── categories ───────── -->
+  <section class="card panel" id="panel-rules" hidden>
+    <h2>The colour-coded categories</h2>
+    <p class="hint">Schedule I of the Bio-Medical Waste Management Rules, 2016 — cited on its own face as <code>SCHEDULE I [See rules 3 (e), 4(b), 7(1), 7(2), 7(5), 7 (6) and 8(2)]</code>, Part-1, "Biomedical wastes categories and their segregation, collection, treatment, processing and disposal options". The descriptions below are shortened for someone standing at a bin; the schedule itself is where a disputed item is settled, and two of the container entries were substituted by the 2018 amendment.</p>
+    <div id="rules-body"></div>
+
+    <h3 class="sub">What this tool does not do</h3>
+    <div class="note">
+      <p><strong>It is not a filing service.</strong> It submits nothing, is connected to no pollution control board, and cannot confirm an authorisation number. The return it works out is transcribed onto the prescribed form by you.</p>
+      <p><strong>It carries no penalty figure.</strong> Rule 18(2) refers a contravention to sections 5 and 15 of the Environment (Protection) Act, 1986 rather than stating an amount, and section 15 as it now stands sets a range that an adjudicating officer decides within — so any number printed here would be wrong for most cases.</p>
+      <p><strong>It holds no equipment, trainings, accidents or committee minutes.</strong> Items 6 to 11 of Form IV ask for those; the worksheet lists every one of them so nothing is forgotten, and says plainly that this register does not hold them. An accident is separately reportable in Form I.</p>
+    </div>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Occupier and settings</h2>
+    <p class="hint">"Occupier" is the Rules' own word for whoever has administrative control over the premises. These fields are the top of Form IV, so filling them in once fills in the top of every return. Nothing is validated and nothing is checked against anything.</p>
+
+    <form id="settings-form" autocomplete="off">
+      <h3 class="sub">Item 1 — particulars of the occupier</h3>
+      <div class="row2">
+        <div class="field"><label for="o-name">Name of the health care facility <span class="hint">1(ii)</span></label><div class="inp"><input type="text" id="o-name"></div></div>
+        <div class="field"><label for="o-person">Name of the authorised person <span class="hint">1(i)</span></label><div class="inp"><input type="text" id="o-person"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="o-designation">Designation</label><div class="inp"><input type="text" id="o-designation"></div></div>
+        <div class="field"><label for="o-ownership">Ownership <span class="hint">1(ix) — State Government, Private, Semi Govt. or any other</span></label><div class="inp"><input type="text" id="o-ownership"></div></div>
+      </div>
+      <div class="field"><label for="o-address">Address for correspondence <span class="hint">1(iii)</span></label><div class="inp"><input type="text" id="o-address"></div></div>
+      <div class="field"><label for="o-facility-address">Address of the facility <span class="hint">1(iv) — leave empty if it is the same</span></label><div class="inp"><input type="text" id="o-facility-address"></div></div>
+      <div class="row3">
+        <div class="field"><label for="o-tel">Telephone <span class="hint">1(v)</span></label><div class="inp"><input type="text" id="o-tel"></div></div>
+        <div class="field"><label for="o-fax">Fax <span class="hint">1(v)</span></label><div class="inp"><input type="text" id="o-fax"></div></div>
+        <div class="field"><label for="o-email">E-mail <span class="hint">1(vi)</span></label><div class="inp"><input type="text" id="o-email"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="o-website">Website <span class="hint">1(vii)</span></label><div class="inp"><input type="text" id="o-website"></div></div>
+        <div class="field"><label for="o-gps">GPS coordinates <span class="hint">1(viii) — decimal degrees, typed in by hand; this tool makes no network call</span></label><div class="inp"><input type="text" id="o-gps" placeholder="12.9250, 77.5938"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="o-auth">Authorisation number <span class="hint">1(x)</span></label><div class="inp"><input type="text" id="o-auth"></div></div>
+        <div class="field"><label for="o-valid">Valid up to <span class="hint">1(x)</span></label><div class="inp"><input type="date" id="o-valid"></div></div>
+      </div>
+      <div class="field"><label for="o-consent">Consents under the Water Act and the Air Act, valid up to <span class="hint">1(xi)</span></label><div class="inp"><input type="date" id="o-consent"></div></div>
+
+      <h3 class="sub">Item 2 — type of health care facility</h3>
+      <div class="row3">
+        <div class="field"><label for="o-beds">Number of beds <span class="hint">2(i) — 0 if non-bedded</span></label><div class="inp"><input type="number" id="o-beds" min="0" max="10000" step="1"></div></div>
+        <div class="field"><label for="o-category">If non-bedded, what kind <span class="hint">2(ii)</span></label><div class="inp"><input type="text" id="o-category" placeholder="Clinic"></div></div>
+        <div class="field"><label for="o-licence">Licence number <span class="hint">2(iii)</span></label><div class="inp"><input type="text" id="o-licence"></div></div>
+      </div>
+      <div class="field"><label for="o-licence-expiry">Licence expires <span class="hint">2(iii)</span></label><div class="inp"><input type="date" id="o-licence-expiry"></div></div>
+
+      <h3 class="sub">Item 5 — storage and transport</h3>
+      <div class="row2">
+        <div class="field"><label for="o-storage">On-site storage: size, capacity and provision <span class="hint">5(i)</span></label><div class="inp"><input type="text" id="o-storage" placeholder="2 m², 30 kg, no cold storage"></div></div>
+        <div class="field"><label for="o-vehicles">Vehicles of your own used for collection <span class="hint">5(iv)</span></label><div class="inp"><input type="number" id="o-vehicles" min="0" max="999" step="1"></div></div>
+      </div>
+
+      <h3 class="sub">Where the return goes, and the emergency line</h3>
+      <div class="row2">
+        <div class="field"><label for="o-authority">Prescribed authority <span class="hint">rule 3(o) — the State Pollution Control Board, or the Pollution Control Committee for a Union territory</span></label><div class="inp"><input type="text" id="o-authority" placeholder="Karnataka State Pollution Control Board"></div></div>
+        <div class="field"><label for="o-state">State or Union Territory</label><div class="inp"><input type="text" id="o-state"></div></div>
+      </div>
+      <div class="field"><label for="o-emergency">In case of emergency please contact <span class="hint">the line Schedule IV Part B asks for on a transport label: name, address and phone</span></label><div class="inp"><input type="text" id="o-emergency"></div></div>
+
+      <h3 class="sub">Reporting</h3>
+      <p class="hint">These three ship with the sourced value and are editable because a State board may ask for its own figures on its own copy of the form, and the Rules have been amended four times since 2016.</p>
+      <div class="row3">
+        <div class="field">
+          <label for="p-period">Reporting period</label>
+          <select id="p-period">
+            <option value="calendar">Calendar year (what Form IV asks for)</option>
+            <option value="financial">Financial year (only if your board asks for it)</option>
+          </select>
+        </div>
+        <div class="field"><label for="p-due-day">Filing deadline, day <span class="hint">0 to clear it</span></label><div class="inp"><input type="number" id="p-due-day" min="0" max="31" step="1"></div></div>
+        <div class="field">
+          <label for="p-due-month">Filing deadline, month</label>
+          <select id="p-due-month">
+            <option value="0">not set</option>
+            <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+            <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+            <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+          </select>
+        </div>
+      </div>
+      <p class="cite">Rule 13(1): "Every occupier or operator of common bio-medical waste treatment facility shall submit an annual report to the prescribed authority in Form-IV, on or before the 30th June of every year." Form IV is headed "for the period from January to December of the preceding year".</p>
+      <div class="row2">
+        <div class="field"><label for="p-retention">Records kept for <span class="hint">years</span></label><div class="inp has-suf"><input type="number" id="p-retention" min="0" max="100" step="1"><span class="suf">years</span></div></div>
+      </div>
+      <p class="cite">Rule 14(1): records related to the generation, collection, reception, storage, transportation, treatment, disposal or any other form of handling of bio-medical waste are kept "for a period of five years". This tool never deletes an entry whatever this is set to.</p>
+      <div class="field"><label for="p-note">Note on how these figures were arrived at <span class="hint">printed as item 12 of the return</span></label><div class="inp"><input type="text" id="p-note" placeholder="weighed on a 1 g platform scale at the store"></div></div>
+
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save these settings</button>
+      </div>
+    </form>
+
+    <h3 class="sub">Where your data lives</h3>
+    <p class="hint">One JSON file, written with owner-only permissions and written atomically, so an interrupted write cannot corrupt what you already had. Back it up by copying that one file. Nothing leaves this machine: the interface is served from the binary, the tool binds to the loopback address, and it makes no outbound network call of any kind.</p>
+    <pre id="data-file-full"></pre>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No accounts. Your register stays on this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

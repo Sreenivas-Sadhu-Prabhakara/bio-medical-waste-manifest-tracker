@@ -1,0 +1,20 @@
+# the built binary
+/bio-medical-waste-manifest-tracker
+/bio-medical-waste-manifest-tracker.exe
+
+# the ledger — this is a clinic's own statutory record, never commit it
+*-data.json
+*-data.json.tmp-*
+waste-ledger.csv
+annual-return.csv
+manifest.csv
+
+# scratch space for local test runs
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
